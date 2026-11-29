@@ -37,7 +37,30 @@ class SudokuSolver:
         return None if the board is valid or a list of all pair of squares breaking rules
         [((i1, j1), (i2, j2)), ....] 
         """
-        pass
+        if board is None:
+            return None
+
+        invalid_pairs = []
+        seen_pairs = set()
+
+        for r in range(9):
+            for c in range(9):
+                val = board[r][c]
+
+                if val == 0:
+                    continue
+
+                if val not in VALID_VALUES or val == 0:
+                    continue
+
+                for nr, nc in self.constraints_graph[(r, c)]:
+                    if board[nr][nc] == val:
+                        pair = tuple(sorted([(r, c), (nr, nc)]))
+                        if pair not in seen_pairs:
+                            seen_pairs.add(pair)
+                            invalid_pairs.append(((r, c), (nr, nc)))
+
+        return invalid_pairs if invalid_pairs else None
 
     def set_board(self, board):
         """
@@ -64,8 +87,35 @@ class SudokuSolver:
         generate the adjacency list of the constaints graph
         constaints_graph[(i, j)] is a list of all pairs of indecies that must not have equal value to board[i][j]
         """
-        pass
-    
+        constraints_graph = {}
+        #We use dictionary and the cell is the key and value is the list of binary constraints
+
+        for r in range(9):
+            for c in range(9):
+                neighbors = set()
+                #we use set to prevent the repetition of pairs
+
+                # the cells in the same row
+                for col in range(9):
+                    if col != c:
+                        neighbors.add((r, col))
+
+                # the cells in the same column
+                for row in range(9):
+                    if row != r:
+                        neighbors.add((row, c))
+
+                # We divide the board to 9 boxes , using the index of row and column , we define the exactly box
+                box_row_start = (r // 3) * 3
+                box_col_start = (c // 3) * 3
+                for box_row in range(box_row_start, box_row_start + 3):
+                    for box_col in range(box_col_start, box_col_start + 3):
+                        if (box_row, box_col) != (r, c):
+                            neighbors.add((box_row, box_col))
+
+                constraints_graph[(r, c)] = list(neighbors)
+
+        return constraints_graph
     def _bts(self, steps=None):
         """
         run backtracking search on the self.board
