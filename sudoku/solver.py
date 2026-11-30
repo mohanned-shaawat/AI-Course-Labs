@@ -1,9 +1,11 @@
+from random import sample
+
 VALID_VALUES = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9}
 INITIAL_DOMAIN = {1, 2, 3, 4, 5, 6, 7, 8, 9}
 NUMBER_OF_EMPTY_SQUARES = {"easy" : 40, "intermediate" : 50, "hard" : 55}
 
 
-class SudokuBoard:
+class SudokuState:
     def __init__(self, board, domains=None):
         self.board = board
         if domains is not None:
@@ -24,12 +26,12 @@ class SudokuBoard:
         domains = []
         for row_domains in self.domains:
             domains.append([row_domains[i].copy() for i in range(9)])
-        return SudokuBoard(board, domains)
+        return SudokuState(board, domains)
 
 class SudokuSolver:
     def __init__(self):
-        self.constraints_graph = self._generate_constarints_graph()
-        self.board = None
+        self.constraints_graph = self._generate_constraints_graph()
+        self.state= None
     
     def validate(self, board):
         """
@@ -64,17 +66,34 @@ class SudokuSolver:
 
     def set_board(self, board):
         """
-        set self.board to the intial board provided by the user
-        return a copy of self.board  
+        set self.state to the intial board provided by the user
+        return a copy of self.state  
         """
         pass
 
     def generate_solvable_board(self, difficulty):
         """
-        generate a random solvable board and sets self.board to it
-        return a copy of self.board 
+        generate a random solvable board and sets self.state to it
+        return a copy of self.state 
         """
-        pass
+        if difficulty not in NUMBER_OF_EMPTY_SQUARES:
+            raise Exception(f'Error: "difficulty" must be one of: {list(NUMBER_OF_EMPTY_SQUARES.keys())}')
+        board = [[0] * 9 for _ in range(9)]
+        for i in range(3):
+            permutation = sample(range(1, 10), 9)
+            for j in range(len(permutation)):
+                board[i * 3 + j // 3][i * 3 + j % 3] = permutation[j]
+        
+        self.state = SudokuState(board)
+        self._ac3()
+        self._bts()
+        board = self.state.board
+
+        for index in sample(range(81), NUMBER_OF_EMPTY_SQUARES[difficulty]):
+            board[index // 9][index % 9] = 0
+        
+        self.state = SudokuState(board)
+        return self.state.copy()
 
     def solve_with_steps(self, steps):
         """
@@ -82,10 +101,10 @@ class SudokuSolver:
         """
         pass
     
-    def _generate_constarints_graph(self):
+    def _generate_constraints_graph(self):
         """
-        generate the adjacency list of the constaints graph
-        constaints_graph[(i, j)] is a list of all pairs of indecies that must not have equal value to board[i][j]
+        generate the adjacency list of the constraints graph
+        constraints_graph[(i, j)] is a list of all pairs of indecies that must not have equal value to board[i][j]
         """
         constraints_graph = {}
         #We use dictionary and the cell is the key and value is the list of binary constraints
@@ -118,7 +137,7 @@ class SudokuSolver:
         return constraints_graph
     def _bts(self, steps=None):
         """
-        run backtracking search on the self.board
+        run backtracking search on the self.state
         log the search steps in "steps" if it's not None
         return true if the board is solvable and false otherwise
         """
