@@ -1,3 +1,4 @@
+from collections import deque
 from random import sample
 
 VALID_VALUES = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9}
@@ -7,7 +8,7 @@ NUMBER_OF_EMPTY_SQUARES = {"easy" : 40, "intermediate" : 50, "hard" : 55}
 
 class SudokuState:
     def __init__(self, board, domains=None):
-        self.board = board
+        self.board = [row[:] for row in board]
         if domains is not None:
             self.domains = domains
         else:
@@ -143,9 +144,47 @@ class SudokuSolver:
         """
         pass
     
-    def _ac3(self, updated=None,steps=None):
+    def _ac3(self, updated_index=None,steps=None):
         """
-
+        check arc consistency of self.state 
+        assign squares when its domains shrink to one value
+        log the checking steps in "steps" if it's not None
+        return false if the board is not solvable and true if it might be solvable
         """
-        pass
+        arcs = deque()
+        arcs_set = set()
+        if updated_index is not None:
+            for neighbor in self.constraints_graph[updated_index]:
+                arcs.append((neighbor, updated_index))
+                arcs_set.add((neighbor, updated_index))
+        else:
+            for node in self.constraints_graph:
+                for neighbor in self.constraints_graph[node]:
+                    arcs.append((neighbor, node))
+                    arcs_set.add((neighbor, node))
 
+        while arcs:
+            arc = arcs.popleft()
+            arcs_set.remove(arc)
+            i1, j1 = arc[0]
+            i2, j2 = arc[1]
+            head_domain = self.state.domains[i1][j1]
+            tail_domain = self.state.domains[i2][j2]
+            if len(tail_domain) > 1 or head_domain.isdisjoint(tail_domain):
+                continue
+
+            head_domain -= tail_domain
+
+            if len(head_domain) == 0:
+                return False
+            
+            if len(head_domain) == 1:
+                self.state.board[i1][j1] = list(head_domain)[0]
+            for neighbor in self.constraints_graph[arc[0]]:
+                if neighbor == arc[1] or (neighbor, arc[0]) in arcs_set:
+                    continue
+                arcs.append((neighbor, arc[0]))
+                arcs_set.add((neighbor, arc[0]))
+        return True            
+
+            
