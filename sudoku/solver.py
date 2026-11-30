@@ -142,7 +142,50 @@ class SudokuSolver:
         log the search steps in "steps" if it's not None
         return true if the board is solvable and false otherwise
         """
-        pass
+        board = self.state.board
+        domains = self.state.domains
+
+        # search for the first empty cell
+        empty_cell = None
+        for row in range(9):
+            for col in range(9):
+                if board[row][col] == 0:
+                    empty_cell = (row, col)
+                    break
+            if empty_cell is not None:
+                break
+
+        # if board if full , game is solved
+        if empty_cell is None:
+            return True
+
+        r, c = empty_cell
+        
+        for val in sorted(domains[r][c]):
+            # check that value does not have conflict with its neighbors
+            for neighbor_r , neighbor_c in self.constraints_graph[(r, c)]:
+                if(board[neighbor_r][neighbor_c] == val):
+                    continue
+
+            # save a copy to make backtracking easy if this assigned value has conflict
+            saved_state = self.state.copy()
+
+            self.state.board[r][c] = val
+            self.state.domains[r][c] = {val}
+
+            if steps is not None:
+                steps.append(("assign", (r, c), val))
+
+            ac3_check = self._ac3(updated_index=(r, c), steps=steps)
+ 
+            if ac3_check and self._bts(steps=steps):
+                return True
+
+            self.state = saved_state
+            if steps is not None:
+                steps.append(("backtrack", (r, c), val))
+
+        return False
     
     def _ac3(self, updated_index=None,steps=None):
         """
