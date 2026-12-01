@@ -87,8 +87,7 @@ class SudokuSolver:
                 board[i * 3 + j // 3][i * 3 + j % 3] = permutation[j]
         
         self.state = SudokuState(board)
-        self._ac3()
-        self._bts()
+        self._solve()
         board = self.state.board
 
         for index in sample(range(81), NUMBER_OF_EMPTY_SQUARES[difficulty]):
