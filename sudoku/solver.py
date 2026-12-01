@@ -68,7 +68,10 @@ class SudokuSolver:
         set self.state to the intial board provided by the user
         return a copy of self.state  
         """
-        pass
+        if self.validate(board) is not None:
+            raise Exception("Error: Board must be valid before being set")
+        self.state  = SudokuState(board)
+        return self.state.copy()
 
     def generate_solvable_board(self, difficulty):
         """
@@ -96,10 +99,42 @@ class SudokuSolver:
 
     def solve_with_steps(self, steps):
         """
-
+        solve the game while logging the solving algorithm steps
+        return true if the game is solvable and false otherwise
         """
-        pass
+        return self._solve(steps=steps)
     
+    def is_solvable(self):
+        """
+        check if the game is solvable without modifying it
+        return true if the game is solvable and false otherwise  
+        """
+        saved_state = self.state.copy()
+        solvable = self._solve()
+        self.state = saved_state
+        return solvable
+
+    def check_move(self, index, value):
+        """
+        take a move from the user and play it then check if the game if solvable
+        return true if the game is solvable after playing the move and false otherwise
+        """
+        board = self.state.board
+        board[index[0]][index[1]] = value
+        self.set_board(board)
+        return self.is_solvable()
+
+    def _solve(self, steps=None):
+        """
+        solve the game
+        log solving steps in "steps" if it's not None
+        return true if the game is solvable and false otherwise
+        """
+        if self.state is None:
+            raise Exception("Error: Board must be set before solving")
+        ac3_check = self._ac3(steps=steps)
+        return ac3_check and self._bts(steps=steps)
+
     def _generate_constraints_graph(self):
         """
         generate the adjacency list of the constraints graph
@@ -160,11 +195,7 @@ class SudokuSolver:
         r, c = empty_cell
         
         for val in sorted(domains[r][c]):
-            # check that value does not have conflict with its neighbors
-            for neighbor_r , neighbor_c in self.constraints_graph[(r, c)]:
-                if(board[neighbor_r][neighbor_c] == val):
-                    continue
-
+            
             # save a copy to make backtracking easy if this assigned value has conflict
             saved_state = self.state.copy()
 
