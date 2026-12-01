@@ -40,8 +40,6 @@ class SudokuSolver:
         return None if the board is valid or a list of all pair of squares breaking rules
         [((i1, j1), (i2, j2)), ....] 
         """
-        if board is None:
-            return None
 
         invalid_pairs = []
         seen_pairs = set()
@@ -53,8 +51,8 @@ class SudokuSolver:
                 if val == 0:
                     continue
 
-                if val not in VALID_VALUES or val == 0:
-                    continue
+                if val not in VALID_VALUES:
+                    raise Exception(f"Error: Illegal value at index {(r, c)} : {val}")
 
                 for nr, nc in self.constraints_graph[(r, c)]:
                     if board[nr][nc] == val:
@@ -213,16 +211,32 @@ class SudokuSolver:
             i2, j2 = arc[1]
             head_domain = self.state.domains[i1][j1]
             tail_domain = self.state.domains[i2][j2]
-            if len(tail_domain) > 1 or head_domain.isdisjoint(tail_domain):
+
+            
+
+            if len(tail_domain) > 1 or head_domain.isdisjoint(tail_domain): # No change will happen
+                removed_value = None
+                if steps is not None:
+                    steps.append(("AC3_check", arc[0], arc[1], removed_value)) 
                 continue
+
+            removed_value = (head_domain & tail_domain).pop()
+            if steps is not None:
+                steps.append(("AC3_check", arc[0], arc[1], removed_value))
 
             head_domain -= tail_domain
 
             if len(head_domain) == 0:
+                if steps is not None:
+                    steps.append(("AC3_dead_end", arc[0], arc[1]))
                 return False
             
             if len(head_domain) == 1:
-                self.state.board[i1][j1] = list(head_domain)[0]
+                assigned_value = list(head_domain)[0]
+                self.state.board[i1][j1] = assigned_value
+                if steps is not None:
+                    steps.append(("AC3_assign", arc[0], assigned_value))
+
             for neighbor in self.constraints_graph[arc[0]]:
                 if neighbor == arc[1] or (neighbor, arc[0]) in arcs_set:
                     continue
